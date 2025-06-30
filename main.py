@@ -12,6 +12,13 @@ import os
 from dotenv import load_dotenv
 import logging
 
+# Configure logging
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+
 app = FastAPI()
 
 # Load environment variables
@@ -46,6 +53,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Configure logging
 
 class Requirement(BaseModel):
     text: str
@@ -357,32 +365,80 @@ def determine_skill_level(text: str) -> Dict[str, str]:
     Determine the skill level for each category based on the CV text.
     Returns a dictionary with skill categories and their levels (None, Basic, Advanced, Expert).
     """
+    logging.info("=== Starting Skill Level Determination ===")
     skill_levels = {}
     text = text.lower()
 
-    # Language Skills with enhanced recognition
+    # Language Skills with reversed logic - assume C1 or above unless explicitly stated otherwise
     language_keywords = {
-        "expert": ["muttersprachler", "native", "c2", "verhandlungssicher"],
-        "advanced": ["deutsch c1", "fließend", "sehr gut", "business fluent"],
-        "basic": ["gut", "b2", "b1", "a2", "a1"],
+        "lower_level": [
+            r"\ba1\b",
+            r"\ba2\b",
+            r"\bb1\b",
+            r"\bb2\b",
+            "basic german",
+            "basic deutsch",
+            "grundkenntnisse",
+            "grundkenntnisse deutsch",
+            "grundkenntnisse in deutsch",
+            "deutsch grundkenntnisse",
+            "anfänger",
+            "mittelstufe"
+        ],
+        "expert_level": [
+            "muttersprache",
+            "muttersprachler",
+            "native",
+            "c1",
+            "c2",
+            "deutsch.*muttersprache",
+            "muttersprache.*deutsch",
+            "native.*deutsch",
+            "deutsch.*native",
+            "erstsprache.*deutsch",
+            "deutsch.*erstsprache",
+            "bilingual.*deutsch",
+            "deutsch.*bilingual"
+        ]
     }
 
-    # Default language skills to None
-    skill_levels["language_skills"] = "None"
+    # Default language skills to Expert (assuming native/C1+ unless proven otherwise)
+    skill_levels["language_skills"] = "Expert"
+    logging.info("Default language level set to: Expert")
+    
+    # Debug logging for language detection
+    logging.info("Starting language skills analysis...")
+    logging.info("CV Text Sample (first 1000 chars):")
+    logging.info("-" * 50)
+    logging.info(text[:1000])
+    logging.info("-" * 50)
+    
+    # First check for expert level indicators
+    import re
+    for pattern in language_keywords["expert_level"]:
+        if re.search(pattern, text, re.IGNORECASE):
+            logging.info(f"Found expert level language indicator: {pattern}")
+            skill_levels["language_skills"] = "Expert"
+            break
+    
+    # Only downgrade if we find explicit mentions of lower levels
+    for pattern in language_keywords["lower_level"]:
+        if re.search(pattern, text, re.IGNORECASE):
+            logging.info(f"Found lower level language indicator: {pattern}")
+            skill_levels["language_skills"] = "Basic"
+            break
+    
+    logging.info(f"Final language skill level: {skill_levels['language_skills']}")
 
-    # Check for advanced and expert level keywords
-    if any(kw in text for kw in language_keywords["advanced"]):
-        skill_levels["language_skills"] = "Advanced"
-    elif any(kw in text for kw in language_keywords["expert"]):
-        skill_levels["language_skills"] = "Expert"
+    # Return early with just language skills if they're below C1
+    if skill_levels["language_skills"] == "Basic":
+        logging.info("Language skills below required level (C1) - returning early")
+        return {"language_skills": "Basic"}
 
     # Ensure candidates with language skills 'None' or 'Basic' receive a 0% match
     if skill_levels["language_skills"] in ["None", "Basic"]:
-        logging.debug(
-            "Language skills below C1 detected. Setting to 'None' for 0% match."
-        )
-        skill_levels["language_skills"] = "None"
-        # We'll continue with the skill assessment but will enforce 0% match in get_ai_analysis
+        print("DEBUG: Language skills below required level (C1)")
+        return skill_levels
 
     # Expert level indicators with stronger recognition
     expert_indicators = [
@@ -903,275 +959,105 @@ def level_meets_requirement(actual: str, required: str) -> bool:
 
 
 def extract_text_from_pdf(file_content: bytes) -> str:
+    logging.info("Starting PDF text extraction")
     try:
+        logging.info(f"PDF content size: {len(file_content)} bytes")
         pdf_reader = PyPDF2.PdfReader(io.BytesIO(file_content))
+        logging.info(f"Successfully created PDF reader object")
+        logging.info(f"Number of pages in PDF: {len(pdf_reader.pages)}")
+        
         text = ""
-        for page in pdf_reader.pages:
-            text += page.extract_text()
+        for i, page in enumerate(pdf_reader.pages):
+            page_text = page.extract_text()
+            text += page_text
+            logging.info(f"Extracted {len(page_text)} characters from page {i+1}")
+        
+        logging.info(f"Total extracted text length: {len(text)} characters")
         return text.lower()
     except Exception as e:
+        logging.error(f"Error extracting text from PDF: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=400, detail=f"Error extracting text from PDF: {str(e)}"
         )
 
 
-def get_ai_analysis(
-    cv_text: str, requirements: List[dict], role: str = "consultant"
-) -> dict:
+def get_ai_analysis(cv_text: str, requirements: List[dict], role: str = "consultant") -> dict:
+    logging.info("Starting CV analysis with GPT-3.5 Turbo")
     try:
-        # Determine skill levels from CV text
-        skill_levels = determine_skill_level(cv_text.lower())
-        logging.debug(f"Skill Levels: {skill_levels}")
+        # Format requirements text
+        requirements_text = "\n".join([f"- {req['text']}" for req in requirements])
 
-        # CRITICAL: Early return with 0% match if language skills are below C1
-        if skill_levels["language_skills"] in ["None", "Basic"]:
-            logging.debug("ENFORCING 0% match due to language skills below C1.")
-            return {
-                "requirement_matches": [],
-                "overall_score": 0,
-                "seniority_level": "Nicht geeignet",
-                "summary": "Der Kandidat verfügt nicht über die erforderlichen Deutschkenntnisse (mindestens C1) und ist daher nicht für die Position geeignet.",
-                "key_strengths": [],
-                "improvement_areas": [
-                    "Deutschkenntnisse verbessern (mindestens C1 erforderlich)"
-                ],
-            }
+        # Create a focused prompt for CV analysis
+        prompt = f"""Analyze this CV for a {role} position based on these requirements.
 
-        seniority_level = determine_seniority_level(skill_levels, role)
-
-        # Format requirements text with proper escaping
-        requirements_text = "\n".join(
-            [f"- {req['text'].replace('"', '\\"')}" for req in requirements]
-        )
-
-        # Create a more structured prompt with explicit JSON formatting instructions and level-specific guidance
-        prompt = f"""Analysiere den folgenden Lebenslauf für die Position {role} anhand der Stellenanforderungen. 
-
-KRITISCHE ANFORDERUNG: Wenn ein Lebenslauf Deutschkenntnisse geringer als C1 hat (also A1, A2, B1, B2, "Gut", "Basic" oder "None"), MUSS die Gesamtbewertung 0% sein und der Kandidat als "Nicht geeignet" eingestuft werden. Dies ist eine absolute Voraussetzung, die unter keinen Umständen umgangen werden darf.
-
-Lebenslauf Text:
+CV Text:
 {cv_text}
 
-Stellenanforderungen:
+Requirements:
 {requirements_text}
 
-WICHTIG - Bewertungsrichtlinien:
-Wenn ein Kandidat ein deutsch Niveau unter C1 hat, ist er ungeeignet und sollte 0% Gesamtbewertung erhalten
-1. Berücksichtige das Erfahrungslevel "{seniority_level}" bei der Bewertung
-2. Für Junior-Level:
-   - Fokussiere auf Grundkenntnisse und Potenzial
-   - Bewerte fehlende Erfahrung nicht negativ
-   - Hebe Lernbereitschaft und grundlegende Fähigkeiten hervor
-3. Für Professional-Level:
-   - Erwarte solide Grundkenntnisse in allen Kernbereichen
-   - Bewerte praktische Erfahrung positiv
-   - Fokussiere auf wachsende Expertise
-4. Für Senior-Level:
-   - Erwarte vertiefte Fachkenntnisse
-   - Bewerte Führungserfahrung und Projektverantwortung
-   - Achte auf strategisches Verständnis
-5. Für Principal-Level:
-   - Erwarte umfassende Expertise
-   - Bewerte strategische Führungskompetenz
-   - Achte auf nachgewiesene Erfolge und Innovation
+CRITICAL REQUIREMENTS:
+1. German language proficiency must be C1 or higher. If lower (A1, A2, B1, B2), set overall_score to 0%.
+2. Evaluate technical skills and experience based on the CV content.
+3. Consider years of experience and project roles.
+4. Check for energy industry knowledge.
 
-WICHTIG - Formatierungsregeln für die JSON-Antwort:
-1. Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt
-2. Verwende KEINE Kommentare oder zusätzlichen Text
-3. Alle Textfelder MÜSSEN in doppelten Anführungszeichen stehen
-4. Zahlen dürfen KEINE Anführungszeichen haben
-5. Arrays müssen mit [ beginnen und mit ] enden
-6. Objekte müssen mit {{ beginnen und mit }} enden
-7. Alle Felder müssen mit Komma getrennt sein
-8. Das letzte Element in Arrays/Objekten darf KEIN Komma haben
-9. Keine Zeilenumbrüche in Textfeldern verwenden
-10. Maximale Länge für Textfelder: 500 Zeichen
-11. Maximale Anzahl von Elementen in Arrays: 5
-
-Erwartetes Format:
+Please provide a JSON response with:
 {{
-    "overall_score": 75,
-    "seniority_level": "{seniority_level}",
+    "overall_score": (0-100),
+    "seniority_level": "Junior/Professional/Senior/Principal",
     "requirement_matches": [
         {{
-            "requirement": "Beispielanforderung",
-            "match_percentage": 80,
-            "explanation": "Kurze Erklärung"
+            "requirement": "requirement text",
+            "match_percentage": (0-100),
+            "explanation": "brief explanation"
         }}
     ],
-    "summary": "Kurze Zusammenfassung der Analyse",
-    "key_strengths": [
-        "Stärke 1",
-        "Stärke 2"
-    ],
-    "improvement_areas": [
-        "Entwicklungspotenzial 1",
-        "Entwicklungspotenzial 2"
-    ]
+    "summary": "brief analysis summary",
+    "key_strengths": ["strength1", "strength2", "strength3"],
+    "improvement_areas": ["area1", "area2"]
 }}"""
 
-        # Call the GPT-3.5 Turbo API with strict JSON formatting
+        # Call GPT-3.5 Turbo
         response = client.chat.completions.create(
             model="openai/gpt-3.5-turbo",
             messages=[
-                {
-                    "role": "system",
-                    "content": """Du bist ein CV-Analyse-Assistent mit besonderem Fokus auf faire Bewertung verschiedener Erfahrungsstufen.
-
-KRITISCHE ANFORDERUNG: Wenn ein Lebenslauf Deutschkenntnisse geringer als C1 hat (also A1, A2, B1, B2, "Gut", "Basic" oder "None"), MUSS die Gesamtbewertung 0% sein und der Kandidat als "Nicht geeignet" eingestuft werden. Dies ist eine absolute Voraussetzung, die unter keinen Umständen umgangen werden darf.
-
-Für Junior-Kandidaten:
-- Bewerte Grundkenntnisse und Potenzial positiv
-- Fehlende Erfahrung ist normal und sollte nicht negativ bewertet werden
-- Fokussiere auf Lernbereitschaft und Entwicklungspotenzial
-
-Für Professional-Kandidaten:
-- Erwarte solide Grundkenntnisse
-- Bewerte erste Praxiserfahrung positiv
-- Fokussiere auf Entwicklung zur Expertise
-
-Für Senior-Kandidaten:
-- Erwarte vertiefte Fachkenntnisse
-- Bewerte Führungserfahrung positiv
-- Achte auf strategisches Denken
-
-Für Principal-Kandidaten:
-- Erwarte umfassende Expertise
-- Bewerte strategische Führung
-- Achte auf Innovation und Erfolge
-
-Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt. Keine zusätzlichen Erklärungen oder Formatierung.""",
-                },
-                {"role": "user", "content": prompt},
+                {"role": "system", "content": "You are a CV analysis expert for the energy industry."},
+                {"role": "user", "content": prompt}
             ],
             temperature=0.3,
-            max_tokens=1000,
+            max_tokens=1000
         )
 
-        # Extract and parse the AI response with improved error handling
+        # Parse the response
         response_content = response.choices[0].message.content.strip()
-
+        logging.info("Received response from GPT-3.5 Turbo")
+        
         try:
-            # Clean up the response content
-            json_start = response_content.find("{")
-            json_end = response_content.rfind("}") + 1
-            ai_response = json.loads(response_content[json_start:json_end])
-
-            # CRITICAL: Double-check language skills and enforce 0% if below C1
-            if skill_levels["language_skills"] in ["None", "Basic"]:
-                logging.debug(
-                    "Double-checking: Setting overall score to 0 due to language skills below C1."
-                )
-                ai_response["overall_score"] = 0
-                ai_response["seniority_level"] = "Nicht geeignet"
-                ai_response["summary"] = (
-                    "Der Kandidat verfügt nicht über die erforderlichen Deutschkenntnisse (mindestens C1) und ist daher nicht für die Position geeignet."
-                )
-                ai_response["requirement_matches"] = []
-                ai_response["key_strengths"] = []
-                ai_response["improvement_areas"] = [
-                    "Deutschkenntnisse verbessern (mindestens C1 erforderlich)"
-                ]
-                return ai_response
-
-            # Adjust scoring based on seniority level
-            if isinstance(ai_response.get("overall_score"), (int, float)):
-                base_score = ai_response["overall_score"]
-                adjusted_score = base_score
-
-                # Score adjustments for different levels
-                if seniority_level == "Junior":
-                    # 30% boost for juniors to account for potential
-                    adjusted_score = min(100, base_score * 1.3)
-                elif seniority_level == "Professional":
-                    # 15% boost for professionals to account for growing expertise
-                    adjusted_score = min(100, base_score * 1.15)
-                elif seniority_level == "Senior":
-                    # 5% boost for seniors to account for leadership potential
-                    adjusted_score = min(100, base_score * 1.05)
-                # No boost for Principal level as they are evaluated at full scale
-
-                ai_response["overall_score"] = round(adjusted_score)
-
-                # Adjust requirement matches based on seniority level
-                if isinstance(ai_response.get("requirement_matches"), list):
-                    cleaned_matches = []
-                    for match in ai_response["requirement_matches"][:5]:
-                        if isinstance(match, dict) and isinstance(
-                            match.get("match_percentage"), (int, float)
-                        ):
-                            match_score = match["match_percentage"]
-                            if seniority_level == "Junior":
-                                match_score = min(100, match_score * 1.3)
-                            elif seniority_level == "Professional":
-                                match_score = min(100, match_score * 1.15)
-                            elif seniority_level == "Senior":
-                                match_score = min(100, match_score * 1.05)
-                            match["match_percentage"] = round(match_score)
-                            cleaned_match = {
-                                "requirement": str(match.get("requirement", ""))[:500],
-                                "match_percentage": min(
-                                    100, max(0, float(match_score))
-                                ),
-                                "explanation": str(match.get("explanation", ""))[:500],
-                            }
-                            cleaned_matches.append(cleaned_match)
-                    ai_response["requirement_matches"] = cleaned_matches
-
-            # Final check to ensure overall_score is 0 if language skills are below C1
-            if skill_levels["language_skills"] in ["None", "Basic"]:
-                logging.debug(
-                    "Final check: Setting overall score to 0 due to language skills below C1."
-                )
-                ai_response["overall_score"] = 0
-                ai_response["seniority_level"] = "Nicht geeignet"
-                ai_response["summary"] = (
-                    "Der Kandidat verfügt nicht über die erforderlichen Deutschkenntnisse (mindestens C1) und ist daher nicht für die Position geeignet."
-                )
-                # Clear requirement matches to ensure consistent 0% representation
-                ai_response["requirement_matches"] = []
-                # Add improvement area for language skills
-                ai_response["improvement_areas"] = [
-                    "Deutschkenntnisse verbessern (mindestens C1 erforderlich)"
-                ]
-                # Clear key strengths as they are not relevant for ineligible candidates
-                ai_response["key_strengths"] = []
-
+            ai_response = json.loads(response_content)
+            logging.info(f"Analysis complete. Overall score: {ai_response.get('overall_score')}%")
             return ai_response
-        except json.JSONDecodeError as json_err:
-            print(f"JSON parsing error: {str(json_err)}")
-            print(f"Response content: {response_content}")
+            
+        except json.JSONDecodeError as e:
+            logging.error(f"Error parsing GPT response: {e}")
             return {
-                "requirement_matches": [],
                 "overall_score": 0,
-                "seniority_level": "Junior",
-            }
-        except (ValueError, TypeError) as err:
-            print(f"Validation error: {str(err)}")
-            return {
+                "seniority_level": "Error",
+                "summary": "Error analyzing CV. Please try again.",
                 "requirement_matches": [],
-                "overall_score": 0,
-                "seniority_level": "Junior",
-            }
-
-    except Exception as e:
-        print(f"AI analysis error: {str(e)}")
-        # If there's an error, still enforce the language skills rule
-        if skill_levels.get("language_skills") in ["None", "Basic"]:
-            return {
-                "requirement_matches": [],
-                "overall_score": 0,
-                "seniority_level": "Nicht geeignet",
-                "summary": "Der Kandidat verfügt nicht über die erforderlichen Deutschkenntnisse (mindestens C1).",
                 "key_strengths": [],
-                "improvement_areas": [
-                    "Deutschkenntnisse verbessern (mindestens C1 erforderlich)"
-                ],
+                "improvement_areas": []
             }
+            
+    except Exception as e:
+        logging.error(f"Error in CV analysis: {e}")
         return {
-            "requirement_matches": [],
             "overall_score": 0,
-            "seniority_level": "Junior",
+            "seniority_level": "Error",
+            "summary": "Error analyzing CV. Please try again.",
+            "requirement_matches": [],
+            "key_strengths": [],
+            "improvement_areas": []
         }
 
 
@@ -1200,23 +1086,63 @@ async def analyze_cv(
     requirements: str = Query(None),
     role: str = Query("consultant"),
 ):
+    logging.info(f"Starting analysis of CV file: {file.filename}")
+    logging.info(f"File content type: {file.content_type}")
+    logging.info(f"Selected role: {role}")
+    
     try:
+        if not file.content_type == "application/pdf":
+            logging.error(f"Invalid file type: {file.content_type}")
+            raise HTTPException(status_code=400, detail="Only PDF files are accepted")
+            
+        logging.info(f"=== Starting CV Analysis ===")
+        
         # Read and extract text from PDF
         contents = await file.read()
+        logging.info(f"Successfully read file contents, size: {len(contents)} bytes")
+        
         cv_text = extract_text_from_pdf(contents)
+        
+        # Log first 500 characters of CV text
+        logging.info("Extracted CV text (first 500 chars):")
+        logging.info("-" * 50)
+        logging.info(cv_text[:500])
+        logging.info("-" * 50)
 
         # Parse requirements from query string
         requirements_list = []
         if requirements:
+            logging.info("Processing requirements:")
             requirements_lines = requirements.split("\n")
             requirements_list = [
                 {"text": line.strip()} for line in requirements_lines if line.strip()
             ]
+            for req in requirements_list[:5]:  # Log first 5 requirements
+                logging.info(f"- {req['text']}")
+            if len(requirements_list) > 5:
+                logging.info(f"... and {len(requirements_list) - 5} more requirements")
 
         # Get AI analysis with role parameter
+        logging.info("Starting AI analysis...")
         results = get_ai_analysis(cv_text, requirements_list, role)
+        
+        # Log analysis results
+        logging.info("=== Analysis Results ===")
+        logging.info(f"Overall Score: {results.get('overall_score', 0)}%")
+        logging.info(f"Seniority Level: {results.get('seniority_level', 'Unknown')}")
+        if results.get('key_strengths'):
+            logging.info("Key Strengths:")
+            for strength in results['key_strengths']:
+                logging.info(f"- {strength}")
+        if results.get('improvement_areas'):
+            logging.info("Improvement Areas:")
+            for area in results['improvement_areas']:
+                logging.info(f"- {area}")
+        logging.info("=" * 50)
+        
         return results
     except Exception as e:
+        logging.error(f"Error during CV analysis: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 

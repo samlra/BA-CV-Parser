@@ -239,13 +239,13 @@ const getDesignTokens = (mode) => ({
     h4: {
       fontWeight: 600,
       letterSpacing: "0.1em",
+      WebkitBackgroundClip: "text",
+      backgroundClip: "text",
+      WebkitTextFillColor: "transparent",
       background:
         mode === "light"
           ? "linear-gradient(45deg, #1e8449 30%, #8e44ad 90%)"
           : "linear-gradient(45deg, #27ae60 30%, #9b59b6 90%)",
-      backgroundClip: "text",
-      WebkitBackgroundClip: "text",
-      WebkitTextFillColor: "transparent",
       textShadow: "0 2px 4px rgba(0,0,0,0.1)",
     },
     h6: {
@@ -375,6 +375,14 @@ const getDesignTokens = (mode) => ({
         },
       },
     },
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          textSizeAdjust: "100%",
+          colorAdjust: "exact",
+        },
+      },
+    },
   },
   shape: {
     borderRadius: 12,
@@ -460,6 +468,13 @@ function App() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const metaThemeColor = document.querySelector('meta[name=theme-color]');
+    if (metaThemeColor) {
+      metaThemeColor.setAttribute('content', mode === 'light' ? '#ffffff' : '#0a0c0d');
+    }
+  }, [mode]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -564,8 +579,10 @@ function App() {
                     accept="application/pdf"
                     style={{ display: "none" }}
                     id="cv-file-upload"
+                    name="cv-file-upload"
                     type="file"
                     onChange={handleFileChange}
+                    aria-label="Upload CV PDF"
                   />
                   <label htmlFor="cv-file-upload">
                     <Button
@@ -634,6 +651,9 @@ function App() {
                 value={requirements}
                 onChange={handleRequirementsChange}
                 variant="outlined"
+                id="requirements-input"
+                label="Requirements"
+                aria-label="Job requirements"
                 sx={{
                   mb: 3,
                   "& .MuiOutlinedInput-root": {
@@ -679,13 +699,14 @@ function App() {
                 onClick={handleSubmit}
                 disabled={loading}
                 size="large"
+                aria-label="Start analysis"
                 sx={{
                   mt: 2,
                   py: 1.5,
                   width: "100%",
                 }}
               >
-                {loading ? <CircularProgress size={24} /> : "Analyse starten"}
+                {loading ? <CircularProgress size={24} aria-label="Loading" /> : "Analyse starten"}
               </Button>
             </Paper>
           </Grid>
@@ -794,6 +815,8 @@ function App() {
                             value={results.overall_score}
                             size={80}
                             thickness={4}
+                            aria-label="Overall score progress"
+                            title="Overall score progress"
                             sx={{
                               color: (theme) =>
                                 results.overall_score > 70
