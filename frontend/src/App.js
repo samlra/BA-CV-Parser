@@ -24,10 +24,18 @@ import {
   InputLabel,
   Grid,
   Stack,
+  Slider,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  ListItemIcon,
 } from '@mui/material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { UploadFile, Add as AddIcon, Delete as DeleteIcon, DarkMode, LightMode } from '@mui/icons-material';
+import { UploadFile, Add as AddIcon, Delete as DeleteIcon, DarkMode, LightMode, Settings as SettingsIcon, CheckCircle, TrendingUp } from '@mui/icons-material';
 import axios from 'axios';
+import InfoIcon from '@mui/icons-material/Info';
+import Tooltip from '@mui/material/Tooltip';
 
 // Predefined requirements for different roles
 const jobRoleRequirements = {
@@ -203,6 +211,33 @@ const jobRoleRequirements = {
     "Standort: Bevorzugt Region Mannheim, Rhein-Neckar-Region und alles im Umkreis, auch Düsseldorf/Wuppertal oder Thüringen",
         // Ähnliche Unternehmen
     "Erfahrung in vergleichbaren Unternehmen (z.B. Convista, koenig.solutions, incept4, cronos, INTENSE AG, Hochfrequenz, DSC, Power Reply, NEA Gruppe, cerebricks, ENERGY4U, Nexus Nova, DEMANDO, adesso orange)",
+  ],
+  business_consultant: [
+    // Sprachkenntnisse
+    "Sehr gute Deutschkenntnisse (C1, Sehr Gut, Muttersprache, fließend, verhandlungssicher), sonst 0% Gesamtbewertung und Prüfung beenden",
+    
+    // Fachliche Expertise
+    "Energiewirtschaftliche Prozesse",
+    "Digitalisierung der Energiewende",
+    "Netz- und Messstellenbetrieb",
+    
+    // Spezifische Kenntnisse
+    "Energiemarkt-Regelwerke (BDEW, BNetzA, iMS, GPKE, edi@energy)",
+    "Abrechnung & Fakturierung (FI-CA, MOS-, EEG-Billing)",
+    "Design und Implementierung von IT-Systemen",
+    
+    // Methodische Kompetenzen
+    "Prozessmodellierung",
+    "Prozessberatung",
+    "Prozessoptimierung",
+    "Change Management",
+    "Workshopleitung",
+    
+    // Standort
+    "Standort: Bevorzugt Region Mannheim, Rhein-Neckar-Region und alles im Umkreis, auch Düsseldorf/Wuppertal oder Thüringen",
+    
+    // Ähnliche Unternehmen
+    "Erfahrung in vergleichbaren Unternehmen (z.B. Convista, koenig.solutions, incept4, cronos, INTENSE AG, Hochfrequenz, DSC, Power Reply, NEA Gruppe, cerebricks, ENERGY4U, Nexus Nova, DEMANDO, adesso orange)"
   ]
 };
 
@@ -210,171 +245,61 @@ const jobRoleRequirements = {
 const getDesignTokens = (mode) => ({
   palette: {
     mode,
+    ...(mode === 'light'
+      ? {
+          // Light mode palette
     primary: {
-      main: '#1e8449', // Smaragdgrün als Hauptfarbe
-      light: '#27ae60',
-      dark: '#145a32',
+            main: '#2e7d32',
     },
     secondary: {
-      main: '#8e44ad', // Tiefes Lila als Sekundärfarbe
-      light: '#9b59b6',
-      dark: '#6c3483',
+            main: '#7b1fa2',
     },
     background: {
-      default: mode === 'light' ? '#f8f9fa' : '#0a0c0d', // Hintergrundfarbe
-      paper: mode === 'light' ? '#ffffff' : '#1a1c1e',
-    },
-    text: {
-      primary: mode === 'light' ? '#2c3e50' : '#ecf0f1', // Textfarben
-      secondary: mode === 'light' ? 'rgba(44, 62, 80, 0.7)' : 'rgba(236, 240, 241, 0.7)',
-    },
+            default: '#f5f5f5',
+            paper: '#ffffff',
+          },
+        }
+      : {
+          // Dark mode palette
+          primary: {
+            main: '#4caf50',
+          },
+          secondary: {
+            main: '#ba68c8',
+          },
+          background: {
+            default: '#121212',
+            paper: '#1e1e1e',
+          },
+        }),
   },
-  typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
-    h4: {
-      fontWeight: 600,
-      letterSpacing: '0.1em',
-      background: mode === 'light' 
-        ? 'linear-gradient(45deg, #1e8449 30%, #8e44ad 90%)'
-        : 'linear-gradient(45deg, #27ae60 30%, #9b59b6 90%)',
-      backgroundClip: 'text',
-      WebkitBackgroundClip: 'text',
-      WebkitTextFillColor: 'transparent',
-      textShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    },
-    h6: {
-      fontWeight: 500,
-      letterSpacing: '0.05em',
-      color: mode === 'light' ? '#1e8449' : '#27ae60',
-    },
-    subtitle1: {
-      letterSpacing: '0.04em',
-    },
-    body1: {
-      letterSpacing: '0.02em',
-    },
-  },
-  components: {
-    MuiContainer: {
-      styleOverrides: {
-        maxWidthLg: {
-          maxWidth: '1440px !important',
-          padding: '0 32px',
-        },
-      },
-    },
-    MuiPaper: {
-      styleOverrides: {
-        root: {
-          backgroundImage: 'none',
-          backgroundColor: mode === 'light' ? '#ffffff' : '#1a1c1e',
-          backdropFilter: mode === 'light' ? 'blur(20px)' : 'blur(10px)',
-          border: (theme) => `1px solid ${
-            theme.palette.mode === 'light' 
-              ? 'rgba(30, 132, 73, 0.1)'
-              : 'rgba(39, 174, 96, 0.1)'
-          }`,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          '&:hover': {
-            boxShadow: (theme) => `0 16px 48px ${
-              theme.palette.mode === 'light'
-                ? 'rgba(30, 132, 73, 0.12)'
-                : 'rgba(39, 174, 96, 0.12)'
-            }`,
-          },
-        },
-      },
-    },
-    MuiButton: {
-      styleOverrides: {
-        root: {
-          borderRadius: 12,
-          textTransform: 'none',
-          fontWeight: 500,
-          letterSpacing: '0.05em',
-          padding: '12px 28px',
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          '&:hover': {
-            boxShadow: '0 4px 16px rgba(30, 132, 73, 0.2)',
-          },
-        },
-        contained: {
-          background: mode === 'light'
-            ? 'linear-gradient(45deg, #1e8449 30%, #8e44ad 90%)'
-            : 'linear-gradient(45deg, #27ae60 30%, #9b59b6 90%)',
-          color: '#ffffff',
-          boxShadow: '0 4px 16px rgba(30, 132, 73, 0.2)',
-          '&:hover': {
-            background: mode === 'light'
-              ? 'linear-gradient(45deg, #145a32 30%, #6c3483 90%)'
-              : 'linear-gradient(45deg, #1e8449 30%, #8e44ad 90%)',
-            boxShadow: '0 8px 32px rgba(30, 132, 73, 0.3)',
-          },
-        },
-        outlined: {
-          borderColor: mode === 'light' ? '#1e8449' : '#27ae60',
-          borderWidth: '2px',
-          color: mode === 'light' ? '#1e8449' : '#27ae60',
-          '&:hover': {
-            borderColor: mode === 'light' ? '#27ae60' : '#2ecc71',
-            backgroundColor: mode === 'light' 
-              ? 'rgba(30, 132, 73, 0.08)'
-              : 'rgba(39, 174, 96, 0.08)',
-            boxShadow: '0 4px 16px rgba(30, 132, 73, 0.15)',
-          },
-        },
-      },
-    },
-    MuiTextField: {
-      styleOverrides: {
-        root: {
-          '& .MuiOutlinedInput-root': {
-            borderRadius: 12,
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-            '&:hover': {
-              boxShadow: '0 4px 16px rgba(30, 132, 73, 0.1)',
-            },
-            '&.Mui-focused': {
-              boxShadow: '0 8px 32px rgba(30, 132, 73, 0.15)',
-            },
-          },
-        },
-      },
-    },
-    MuiChip: {
-      styleOverrides: {
-        root: {
-          borderRadius: 8,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          '&:hover': {
-            transform: 'translateY(-1px)',
-            boxShadow: '0 4px 12px rgba(30, 132, 73, 0.1)',
-          },
-        },
-        outlined: {
-          borderWidth: '2px',
-        },
-      },
-    },
-    MuiAlert: {
-      styleOverrides: {
-        root: {
-          borderRadius: 12,
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.1)',
-        },
-      },
-    },
-  },
-  shape: {
-    borderRadius: 12,
-  },
+  // Add custom shadows array
   shadows: [
     'none',
-    '0 2px 4px rgba(0,0,0,0.05)',
-    '0 4px 8px rgba(0,0,0,0.05)',
-    '0 8px 16px rgba(0,0,0,0.05)',
-    '0 16px 32px rgba(0,0,0,0.05)',
-    // ... rest of the shadows array
+    '0px 2px 1px -1px rgba(0,0,0,0.2),0px 1px 1px 0px rgba(0,0,0,0.14),0px 1px 3px 0px rgba(0,0,0,0.12)',
+    '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
+    '0px 3px 3px -2px rgba(0,0,0,0.2),0px 3px 4px 0px rgba(0,0,0,0.14),0px 1px 8px 0px rgba(0,0,0,0.12)',
+    '0px 2px 4px -1px rgba(0,0,0,0.2),0px 4px 5px 0px rgba(0,0,0,0.14),0px 1px 10px 0px rgba(0,0,0,0.12)',
+    '0px 3px 5px -1px rgba(0,0,0,0.2),0px 5px 8px 0px rgba(0,0,0,0.14),0px 1px 14px 0px rgba(0,0,0,0.12)',
+    '0px 3px 5px -1px rgba(0,0,0,0.2),0px 6px 10px 0px rgba(0,0,0,0.14),0px 1px 18px 0px rgba(0,0,0,0.12)',
+    '0px 4px 5px -2px rgba(0,0,0,0.2),0px 7px 10px 1px rgba(0,0,0,0.14),0px 2px 16px 1px rgba(0,0,0,0.12)',
+    '0px 5px 5px -3px rgba(0,0,0,0.2),0px 8px 10px 1px rgba(0,0,0,0.14),0px 3px 14px 2px rgba(0,0,0,0.12)',
+    '0px 5px 6px -3px rgba(0,0,0,0.2),0px 9px 12px 1px rgba(0,0,0,0.14),0px 3px 16px 2px rgba(0,0,0,0.12)',
+    '0px 6px 6px -3px rgba(0,0,0,0.2),0px 10px 14px 1px rgba(0,0,0,0.14),0px 4px 18px 3px rgba(0,0,0,0.12)',
+    '0px 6px 7px -4px rgba(0,0,0,0.2),0px 11px 15px 1px rgba(0,0,0,0.14),0px 4px 20px 3px rgba(0,0,0,0.12)',
+    '0px 7px 8px -4px rgba(0,0,0,0.2),0px 12px 17px 2px rgba(0,0,0,0.14),0px 5px 22px 4px rgba(0,0,0,0.12)',
+    '0px 7px 8px -4px rgba(0,0,0,0.2),0px 13px 19px 2px rgba(0,0,0,0.14),0px 5px 24px 4px rgba(0,0,0,0.12)',
+    '0px 7px 9px -4px rgba(0,0,0,0.2),0px 14px 21px 2px rgba(0,0,0,0.14),0px 5px 26px 4px rgba(0,0,0,0.12)',
+    '0px 8px 9px -5px rgba(0,0,0,0.2),0px 15px 22px 2px rgba(0,0,0,0.14),0px 6px 28px 5px rgba(0,0,0,0.12)',
+    '0px 8px 10px -5px rgba(0,0,0,0.2),0px 16px 24px 2px rgba(0,0,0,0.14),0px 6px 30px 5px rgba(0,0,0,0.12)',
+    '0px 8px 11px -5px rgba(0,0,0,0.2),0px 17px 26px 2px rgba(0,0,0,0.14),0px 6px 32px 5px rgba(0,0,0,0.12)',
+    '0px 9px 11px -5px rgba(0,0,0,0.2),0px 18px 28px 2px rgba(0,0,0,0.14),0px 7px 34px 6px rgba(0,0,0,0.12)',
+    '0px 9px 12px -6px rgba(0,0,0,0.2),0px 19px 29px 2px rgba(0,0,0,0.14),0px 7px 36px 6px rgba(0,0,0,0.12)',
+    '0px 10px 13px -6px rgba(0,0,0,0.2),0px 20px 31px 3px rgba(0,0,0,0.14),0px 8px 38px 7px rgba(0,0,0,0.12)',
+    '0px 10px 13px -6px rgba(0,0,0,0.2),0px 21px 33px 3px rgba(0,0,0,0.14),0px 8px 40px 7px rgba(0,0,0,0.12)',
+    '0px 10px 14px -6px rgba(0,0,0,0.2),0px 22px 35px 3px rgba(0,0,0,0.14),0px 8px 42px 7px rgba(0,0,0,0.12)',
+    '0px 11px 14px -7px rgba(0,0,0,0.2),0px 23px 36px 3px rgba(0,0,0,0.14),0px 9px 44px 8px rgba(0,0,0,0.12)',
+    '0px 11px 15px -7px rgba(0,0,0,0.2),0px 24px 38px 3px rgba(0,0,0,0.14),0px 9px 46px 8px rgba(0,0,0,0.12)',
   ],
 });
 
@@ -395,6 +320,18 @@ function JobRoleTab({ value, index, children }) {
   );
 }
 
+// Helper function to get score color
+const getScoreColor = (theme, score) => {
+  if (score >= 60) {
+    // Calculate green intensity based on score (60-100%)
+    const intensity = (score - 60) / 40; // 0 to 1 scale
+    return theme.palette.mode === 'light'
+      ? `rgb(${Math.round(46 - (intensity * 10))}, ${Math.round(125 + (intensity * 50))}, ${Math.round(50 + (intensity * 30))})`
+      : `rgb(${Math.round(76 + (intensity * 50))}, ${Math.round(175 + (intensity * 50))}, ${Math.round(80 + (intensity * 50))})`;
+  }
+  return theme.palette.error.main;
+};
+
 function App() {
   const [mode, setMode] = useState('light');
   const theme = React.useMemo(() => createTheme(getDesignTokens(mode)), [mode]);
@@ -404,15 +341,131 @@ function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState('developer');
+  const [openSettings, setOpenSettings] = useState(false);
+  
+  // Add state for weight sliders
+  const [weights, setWeights] = useState({
+    expertWeight: 3.0,
+    advancedWeight: 2.0,
+    basicWeight: 1.0,
+    experienceWeight: 1.0,
+    educationWeight: 1.0,
+    languageWeight: 1.0
+  });
+
+  // Add state for requirement groups and their weights
+  const [requirementGroups, setRequirementGroups] = useState({
+    'Technische Fähigkeiten': {
+      weight: 1.0,
+      requirements: []
+    },
+    'Fachliche Expertise': {
+      weight: 1.0,
+      requirements: []
+    },
+    'Methodische Kompetenzen': {
+      weight: 1.0,
+      requirements: []
+    },
+    'Sprachkenntnisse': {
+      weight: 1.0,
+      requirements: []
+    }
+  });
+
+  const handleWeightChange = (weight) => (event, newValue) => {
+    setWeights(prev => ({
+      ...prev,
+      [weight]: newValue
+    }));
+  };
+
+  // Function to update group weights
+  const handleGroupWeightChange = (groupName) => (event, newValue) => {
+    setRequirementGroups(prev => ({
+      ...prev,
+      [groupName]: {
+        ...prev[groupName],
+        weight: newValue
+      }
+    }));
+  };
+
+  // Function to add a requirement to a group
+  const addRequirementToGroup = (requirement, groupName) => {
+    setRequirementGroups(prev => ({
+      ...prev,
+      [groupName]: {
+        ...prev[groupName],
+        requirements: [...prev[groupName].requirements, requirement]
+      }
+    }));
+  };
+
+  // Function to remove a requirement from a group
+  const removeRequirementFromGroup = (requirement, groupName) => {
+    setRequirementGroups(prev => ({
+      ...prev,
+      [groupName]: {
+        ...prev[groupName],
+        requirements: prev[groupName].requirements.filter(req => req !== requirement)
+      }
+    }));
+  };
+
+  const handleOpenSettings = () => {
+    setOpenSettings(true);
+  };
+
+  const handleCloseSettings = () => {
+    setOpenSettings(false);
+  };
 
   const toggleColorMode = () => {
     setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
   };
 
+  // Modified handleRoleChange to set default requirements with groups
   const handleRoleChange = (event) => {
     const role = event.target.value;
     setSelectedRole(role);
-    setRequirements(jobRoleRequirements[role].join('\n'));
+    
+    // Reset requirement groups
+    const newRequirementGroups = {
+      'Technische Fähigkeiten': {
+        weight: 1.0,
+        requirements: []
+      },
+      'Fachliche Expertise': {
+        weight: 1.0,
+        requirements: []
+      },
+      'Methodische Kompetenzen': {
+        weight: 1.0,
+        requirements: []
+      },
+      'Sprachkenntnisse': {
+        weight: 1.0,
+        requirements: []
+      }
+    };
+
+    // Group requirements based on role
+    const roleRequirements = jobRoleRequirements[role];
+    roleRequirements.forEach(req => {
+      if (req.includes('SAP') || req.includes('ABAP') || req.includes('Fiori')) {
+        newRequirementGroups['Technische Fähigkeiten'].requirements.push(req);
+      } else if (req.includes('Prozess') || req.includes('Energie')) {
+        newRequirementGroups['Fachliche Expertise'].requirements.push(req);
+      } else if (req.includes('Methodik') || req.includes('Management')) {
+        newRequirementGroups['Methodische Kompetenzen'].requirements.push(req);
+      } else if (req.includes('Deutsch') || req.includes('Englisch')) {
+        newRequirementGroups['Sprachkenntnisse'].requirements.push(req);
+      }
+    });
+
+    setRequirementGroups(newRequirementGroups);
+    setRequirements(roleRequirements.join('\n'));
   };
 
   const handleFileChange = (event) => {
@@ -423,6 +476,7 @@ function App() {
     setRequirements(event.target.value);
   };
 
+  // Modified handleSubmit to include group weights
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
@@ -438,17 +492,41 @@ function App() {
     const formData = new FormData();
     formData.append("file", selectedFile);
 
-    // Encode the requirements as a query parameter
-    const apiUrl = `http://localhost:8000/analyze?requirements=${encodeURIComponent(requirements)}&role=${selectedRole}`;
+    // Prepare requirements string from requirement groups
+    const allRequirements = Object.values(requirementGroups)
+      .flatMap(group => group.requirements)
+      .filter(req => req)
+      .join('\n');
+
+    // Add weights to the API call
+    const queryParams = new URLSearchParams({
+      requirements: allRequirements,
+      role: selectedRole,
+      requirementGroups: JSON.stringify(requirementGroups),
+      expertWeight: weights.expertWeight,
+      advancedWeight: weights.advancedWeight,
+      basicWeight: weights.basicWeight,
+      experienceWeight: weights.experienceWeight,
+      educationWeight: weights.educationWeight,
+      languageWeight: weights.languageWeight
+    });
 
     try {
-      const response = await axios.post(apiUrl, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+      const response = await fetch(`http://localhost:8000/analyze?${queryParams}`, {
+        method: 'POST',
+        body: formData,
       });
-      setResults(response.data);
-    } catch (err) {
-      console.error("Fehler:", err);
-      setError("Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.");
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Analysis results:', data); // Add logging
+      setResults(data);
+    } catch (error) {
+      console.error('Error during analysis:', error); // Add error logging
+      setError("Fehler beim Analysieren des Lebenslaufs: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -530,6 +608,14 @@ function App() {
                 >
                   SAP Consultant
                 </Button>
+                <Button
+                  variant={selectedRole === 'business_consultant' ? 'contained' : 'outlined'}
+                  onClick={() => handleRoleChange({ target: { value: 'business_consultant' }})}
+                  fullWidth
+                  size="large"
+                >
+                  Business Consultant
+                </Button>
 
                 <Box sx={{ mt: 4 }}>
                   <input
@@ -587,39 +673,34 @@ function App() {
               }}
             >
               <Typography variant="h6" gutterBottom>
-                Stellenanforderungen für {selectedRole === 'developer' ? 'SAP Entwickler' : 'SAP Consultant'}
+                Stellenanforderungen für {selectedRole === 'developer' ? 'SAP Entwickler' : selectedRole === 'consultant' ? 'SAP Consultant' : 'Business Consultant'}
               </Typography>
 
+              <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+                <Typography variant="h6" gutterBottom>
+                  Stellenanforderungen
+                </Typography>
+                <IconButton 
+                  onClick={handleOpenSettings}
+                  sx={{ 
+                    color: 'primary.main',
+                    '&:hover': {
+                      backgroundColor: alpha(theme.palette.primary.main, 0.1)
+                    }
+                  }}
+                >
+                  <SettingsIcon />
+                </IconButton>
+              </Box>
+
               <TextField
-                fullWidth
                 multiline
-                rows={15}
+                rows={10}
                 value={requirements}
                 onChange={handleRequirementsChange}
+                fullWidth
                 variant="outlined"
-                sx={{
-                  mb: 3,
-                  '& .MuiOutlinedInput-root': {
-                    backgroundColor: (theme) => theme.palette.mode === 'light' 
-                      ? 'rgba(30, 132, 73, 0.02)'
-                      : 'rgba(39, 174, 96, 0.02)',
-                    backdropFilter: 'blur(20px)',
-                    borderRadius: 3,
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': {
-                      backgroundColor: (theme) => theme.palette.mode === 'light' 
-                        ? 'rgba(30, 132, 73, 0.05)'
-                        : 'rgba(39, 174, 96, 0.05)',
-                      boxShadow: '0 8px 32px rgba(30, 132, 73, 0.1)',
-                    },
-                    '&.Mui-focused': {
-                      backgroundColor: (theme) => theme.palette.mode === 'light' 
-                        ? 'rgba(30, 132, 73, 0.08)'
-                        : 'rgba(39, 174, 96, 0.08)',
-                      boxShadow: '0 16px 48px rgba(30, 132, 73, 0.15)',
-                    },
-                  },
-                }}
+                placeholder="Fügen Sie hier die Stellenanforderungen ein..."
               />
 
               {error && (
@@ -651,118 +732,268 @@ function App() {
           </Grid>
         </Grid>
 
-        {results && (
+        {/* Requirements Section with inline sliders */}
+        <Grid container spacing={3}>
+          <Grid item xs={12}>
           <Paper 
-            elevation={0} 
+              elevation={3}
             sx={{ 
-              mt: 3,
-              p: 3,
-              border: (theme) => `1px solid ${
-                theme.palette.mode === 'light' 
-                  ? 'rgba(46, 125, 50, 0.2)'
-                  : 'rgba(46, 125, 50, 0.1)'
-              }`,
-              borderRadius: 2,
-            }}
-          >
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{
-                background: (theme) => `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                backgroundClip: 'text',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                textShadow: (theme) => `0 0 20px ${alpha(theme.palette.primary.main, 0.3)}`,
+                p: 3,
+                backgroundColor: 'background.paper',
+                borderRadius: 2
               }}
             >
-              Analyseergebnisse
+              <Typography variant="h6" gutterBottom>
+                Stellenanforderungen nach Gruppen
+              </Typography>
+              
+              {Object.entries(requirementGroups).map(([groupName, group]) => (
+                <Box key={groupName} sx={{ mb: 3 }}>
+                  <Box sx={{ mb: 1 }}>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'space-between',
+                      mb: 1 
+                    }}>
+                      <Typography variant="subtitle1" color="primary" sx={{ flex: '1 1 auto', display: 'flex', alignItems: 'center' }}>
+                        {groupName}
+                        <Tooltip 
+                          title="Diese Gruppe enthält spezifische Anforderungen für die Position. Passen Sie die Gewichtung an, um die Bedeutung dieser Gruppe in der Gesamtbewertung zu ändern."
+                          arrow
+                          placement="top"
+                        >
+                          <InfoIcon 
+              sx={{
+                              ml: 1, 
+                              fontSize: '1rem', 
+                              color: 'text.secondary',
+                              cursor: 'help'
+                            }} 
+                          />
+                        </Tooltip>
             </Typography>
-
-            {results.summary && results.summary.startsWith('Fehler') ? (
-              <Alert 
-                severity="error" 
+                      <Box sx={{ 
+                        display: 'flex', 
+                        alignItems: 'center',
+                        width: '250px',
+                        ml: 2 
+                      }}>
+                        <Typography 
+                          variant="body2" 
                 sx={{ 
-                  mb: 2,
-                  backgroundColor: (theme) => theme.palette.mode === 'dark' 
-                    ? alpha(theme.palette.error.main, 0.1)
-                    : alpha(theme.palette.error.light, 0.1),
-                  color: 'error.main',
-                  border: 1,
-                  borderColor: 'error.main',
-                }}
-              >
-                {results.summary}
-              </Alert>
-            ) : (
-              <>
-                <Paper 
-                  elevation={1} 
-                  sx={{ 
-                    p: 3, 
-                    mb: 3,
-                    background: 'none',
-                    border: (theme) => `1px solid ${
-                      theme.palette.mode === 'dark' 
-                        ? 'rgba(255,255,255,0.1)' 
-                        : 'rgba(0,0,0,0.1)'
-                    }`,
-                    transition: 'all 0.3s ease-in-out',
-                    '&:hover': {
-                      boxShadow: (theme) => `0 16px 48px ${
-                        theme.palette.mode === 'light'
-                          ? 'rgba(30, 132, 73, 0.12)'
-                          : 'rgba(39, 174, 96, 0.12)'
-                      }`,
-                    },
-                  }}
-                >
-                  <Grid container spacing={3}>
-                    <Grid item xs={12} md={6}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                        <Box 
-                          sx={{ 
-                            position: 'relative', 
-                            display: 'inline-flex', 
-                            mr: 3,
-                            background: 'transparent',
-                            '&::after': {
-                              content: '""',
-                              position: 'absolute',
-                              top: -4,
-                              left: -4,
-                              right: -4,
-                              bottom: -4,
-                              borderRadius: '50%',
-                              background: (theme) => `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                              opacity: 0.2,
-                              animation: 'pulse 2s ease-in-out infinite',
-                            },
+                            mr: 2,
+                            color: 'text.secondary',
+                            fontSize: '0.875rem',
+                            whiteSpace: 'nowrap'
                           }}
                         >
+                          Gewichtung:
+                        </Typography>
+                        <Box sx={{ 
+                          flexGrow: 1,
+                          mr: 1,
+                          '& .MuiSlider-root': {
+                            padding: '8px 0',
+                            height: 4
+                          },
+                          '& .MuiSlider-thumb': {
+                            width: 16,
+                            height: 16
+                          }
+                        }}>
+                          <Slider
+                            value={group.weight}
+                            onChange={handleGroupWeightChange(groupName)}
+                            min={0}
+                            max={1}
+                            step={0.1}
+                            size="small"
+                            valueLabelDisplay="auto"
+                            valueLabelFormat={(value) => `${(value * 100).toFixed(0)}%`}
+                          />
+                        </Box>
+                        <Typography variant="body2" sx={{ 
+                          minWidth: '45px',
+                          textAlign: 'right',
+                          fontSize: '0.875rem'
+                        }}>
+                          {(group.weight * 100).toFixed(0)}%
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                  <Box sx={{ 
+                    pl: 2, 
+                    borderLeft: '2px solid', 
+                    borderColor: 'primary.main',
+                    ml: 1
+                  }}>
+                    {group.requirements.map((req, index) => (
+                      <Typography key={index} variant="body2" sx={{ mb: 0.5 }}>
+                        • {req}
+                      </Typography>
+                    ))}
+                  </Box>
+                </Box>
+              ))}
+            </Paper>
+          </Grid>
+        </Grid>
+
+        {/* Keep the original settings dialog for other settings */}
+        <Dialog
+          open={openSettings}
+          onClose={() => setOpenSettings(false)}
+          maxWidth="sm"
+          fullWidth
+          PaperProps={{
+            elevation: 8,
+            sx: {
+              borderRadius: 2
+            }
+          }}
+        >
+          <DialogTitle>
+            <Typography variant="h5" component="div">
+              Allgemeine Gewichtungen
+            </Typography>
+          </DialogTitle>
+          <DialogContent>
+            <Box sx={{ p: 2 }}>
+              <Typography variant="subtitle1" gutterBottom>
+                Skill-Level Gewichtungen
+              </Typography>
+                  <Grid container spacing={3}>
+                    <Grid item xs={12} md={6}>
+                  <Typography gutterBottom>
+                    Experten-Level: {weights.expertWeight.toFixed(1)}
+                  </Typography>
+                  <Slider
+                    value={weights.expertWeight}
+                    onChange={handleWeightChange('expertWeight')}
+                    min={0}
+                    max={5}
+                    step={0.1}
+                    marks
+                    valueLabelDisplay="auto"
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Typography gutterBottom>
+                    Fortgeschritten-Level: {weights.advancedWeight.toFixed(1)}
+                  </Typography>
+                  <Slider
+                    value={weights.advancedWeight}
+                    onChange={handleWeightChange('advancedWeight')}
+                    min={0}
+                    max={5}
+                    step={0.1}
+                    marks
+                    valueLabelDisplay="auto"
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Typography gutterBottom>
+                    Basis-Level: {weights.basicWeight.toFixed(1)}
+                  </Typography>
+                  <Slider
+                    value={weights.basicWeight}
+                    onChange={handleWeightChange('basicWeight')}
+                    min={0}
+                    max={5}
+                    step={0.1}
+                    marks
+                    valueLabelDisplay="auto"
+                  />
+                </Grid>
+              </Grid>
+
+              <Typography variant="subtitle1" gutterBottom sx={{ mt: 3 }}>
+                Zusätzliche Gewichtungen
+              </Typography>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={6}>
+                  <Typography gutterBottom>
+                    Berufserfahrung: {weights.experienceWeight.toFixed(1)}
+                  </Typography>
+                  <Slider
+                    value={weights.experienceWeight}
+                    onChange={handleWeightChange('experienceWeight')}
+                    min={0}
+                    max={5}
+                    step={0.1}
+                    marks
+                    valueLabelDisplay="auto"
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Typography gutterBottom>
+                    Ausbildung: {weights.educationWeight.toFixed(1)}
+                  </Typography>
+                  <Slider
+                    value={weights.educationWeight}
+                    onChange={handleWeightChange('educationWeight')}
+                    min={0}
+                    max={5}
+                    step={0.1}
+                    marks
+                    valueLabelDisplay="auto"
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Typography gutterBottom>
+                    Sprachkenntnisse: {weights.languageWeight.toFixed(1)}
+                  </Typography>
+                  <Slider
+                    value={weights.languageWeight}
+                    onChange={handleWeightChange('languageWeight')}
+                    min={0}
+                    max={5}
+                    step={0.1}
+                    marks
+                    valueLabelDisplay="auto"
+                  />
+                </Grid>
+              </Grid>
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setOpenSettings(false)} color="primary">
+              Schließen
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Results display section */}
+        {results && (
+          <Paper elevation={3} sx={{ mt: 4, p: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              Analyseergebnisse
+            </Typography>
+            
+            <Box sx={{ 
+              mb: 4,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 3
+            }}>
+              <Box sx={{ 
+                            position: 'relative', 
+                            display: 'inline-flex', 
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
                           <CircularProgress
                             variant="determinate"
-                            value={results.overall_score}
-                            size={80}
+                  value={Math.min(100, Math.round(results.overall_score))}
+                  size={120}
                             thickness={4}
                             sx={{
-                              color: (theme) => results.overall_score > 70 
-                                ? theme.palette.success.main
-                                : results.overall_score > 40 
-                                  ? theme.palette.warning.main 
-                                  : theme.palette.error.main,
-                              boxShadow: (theme) => `0 0 20px ${alpha(
-                                results.overall_score > 70 
-                                  ? theme.palette.success.main
-                                  : results.overall_score > 40 
-                                    ? theme.palette.warning.main 
-                                    : theme.palette.error.main,
-                                0.3
-                              )}`,
-                            }}
-                          />
-                          <Box
-                            sx={{
+                    color: (theme) => getScoreColor(theme, results.overall_score)
+                  }}
+                />
+                <Box sx={{
                               top: 0,
                               left: 0,
                               bottom: 0,
@@ -771,271 +1002,183 @@ function App() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                            }}
-                          >
+                }}>
                             <Typography 
-                              variant="h6" 
+                    variant="h4"
                               component="div" 
                               sx={{ 
-                                color: (theme) => results.overall_score > 70 
-                                  ? theme.palette.mode === 'light' ? '#1b5e20' : '#81c784'
-                                  : results.overall_score > 40 
-                                    ? theme.palette.mode === 'light' ? '#e65100' : '#ffb74d'
-                                    : theme.palette.mode === 'light' ? '#c62828' : '#ef9a9a',
                                 fontWeight: 'bold',
+                      fontSize: '2rem',
+                      color: (theme) => getScoreColor(theme, results.overall_score)
                               }}
                             >
-                              {`${Math.round(results.overall_score)}%`}
+                    {Math.round(results.overall_score)}%
                             </Typography>
                           </Box>
                         </Box>
                         <Box>
-                          <Typography variant="h5" sx={{ color: 'primary.main', mb: 0.5 }}>
+                <Typography variant="h5" gutterBottom>
                             Gesamtbewertung
                           </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Übereinstimmung mit dem Anforderungsprofil
+                <Typography variant="subtitle1" color="text.secondary">
+                  Erfahrungsstufe: {results.seniority_level}
                           </Typography>
                         </Box>
                       </Box>
-                    </Grid>
-                    <Grid item xs={12} md={6}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                        <Box 
-                          sx={{ 
-                            position: 'relative', 
-                            display: 'inline-flex', 
-                            mr: 3,
-                            background: 'transparent',
-                          }}
-                        >
-                          <Chip
-                            label={results.seniority_level}
-                            color="primary"
-                            sx={{
-                              fontSize: '1.2rem',
-                              fontWeight: 'bold',
-                              py: 2.5,
-                              px: 3,
-                              borderRadius: 2,
-                              background: (theme) => `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                              color: '#ffffff',
-                              boxShadow: (theme) => `0 4px 20px ${alpha(theme.palette.primary.main, 0.4)}`,
-                            }}
-                          />
-                        </Box>
-                        <Box>
-                          <Typography variant="h5" sx={{ color: 'primary.main', mb: 0.5 }}>
-                            Erfahrungsstufe
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Basierend auf den Qualifikationen
-                          </Typography>
-                        </Box>
-                      </Box>
-                    </Grid>
-                  </Grid>
 
-                  <Typography 
-                    variant="body1" 
-                    paragraph 
+            {/* Language Skills Section */}
+            {requirementGroups["Sprachkenntnisse"] && requirementGroups["Sprachkenntnisse"].requirements.length > 0 && (
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="subtitle1" gutterBottom sx={{ color: 'primary.main', fontWeight: 'medium' }}>
+                  Sprachkenntnisse:
+                </Typography>
+                <Paper 
+                  elevation={1} 
                     sx={{ 
-                      whiteSpace: 'pre-line',
-                      backgroundColor: (theme) => alpha(
-                        theme.palette.background.paper,
-                        theme.palette.mode === 'dark' ? 0.1 : 0.7
-                      ),
-                      p: 2,
-                      borderRadius: 1,
-                      border: 1,
-                      borderColor: 'divider',
-                      boxShadow: (theme) => `0 0 20px ${alpha(theme.palette.primary.main, 0.1)}`,
-                    }}
-                  >
-                    {results.summary}
-                  </Typography>
-
-                  {results.key_strengths && results.key_strengths.length > 0 && (
-                    <Box sx={{ mt: 3 }}>
-                      <Typography variant="subtitle1" gutterBottom color="primary.main">
-                        Besondere Stärken:
+                    p: 2,
+                    backgroundColor: (theme) => 
+                      theme.palette.mode === 'dark' 
+                        ? 'rgba(255, 255, 255, 0.05)'
+                        : 'rgba(0, 0, 0, 0.02)',
+                  }}
+                >
+                  {requirementGroups["Sprachkenntnisse"].requirements.map((req, index) => {
+                    const matchingResult = results.requirement_matches?.find(
+                      match => match.requirement === req
+                    );
+                    return (
+                      <Typography 
+                        key={index} 
+                        variant="body2" 
+                        sx={{ 
+                          mb: 1,
+                          color: (theme) => {
+                            if (!matchingResult) return 'text.primary';
+                            return getScoreColor(theme, matchingResult.match_percentage);
+                          }
+                        }}
+                      >
+                        • {req}
+                        {matchingResult && (
+                          <span style={{ marginLeft: '8px' }}>
+                            {matchingResult.original_percentage && (
+                              <span style={{ 
+                                color: 'text.secondary',
+                                textDecoration: 'line-through',
+                                marginRight: '8px'
+                              }}>
+                                {Math.round(matchingResult.original_percentage)}%
+                              </span>
+                            )}
+                            <span style={{ fontWeight: 'bold' }}>
+                              {Math.round(matchingResult.match_percentage)}%
+                            </span>
+                          </span>
+                        )}
                       </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-                        {results.key_strengths.map((strength, index) => (
-                          <Chip
-                            key={index}
-                            label={strength}
-                            color="success"
-                            variant="outlined"
-                            sx={{ 
-                              fontSize: '0.9rem', 
-                              py: 0.5,
-                              background: 'none',
-                              border: (theme) => `1px solid ${
-                                theme.palette.mode === 'dark' 
-                                  ? 'rgba(255,255,255,0.1)' 
-                                  : 'rgba(0,0,0,0.1)'
-                              }`,
-                            }}
-                          />
-                        ))}
-                      </Box>
-                    </Box>
-                  )}
-
-                  {results.improvement_areas && results.improvement_areas.length > 0 && (
-                    <Box sx={{ mt: 3 }}>
-                      <Typography variant="subtitle1" gutterBottom color="secondary.main">
-                        Entwicklungspotenzial:
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                        {results.improvement_areas.map((area, index) => (
-                          <Chip
-                            key={index}
-                            label={area}
-                            color="secondary"
-                            variant="outlined"
-                            sx={{ 
-                              fontSize: '0.9rem', 
-                              py: 0.5,
-                              background: 'none',
-                              border: (theme) => `1px solid ${
-                                theme.palette.mode === 'dark' 
-                                  ? 'rgba(255,255,255,0.1)' 
-                                  : 'rgba(0,0,0,0.1)'
-                              }`,
-                            }}
-                          />
-                        ))}
-                      </Box>
-                    </Box>
-                  )}
+                    );
+                  })}
                 </Paper>
+                    </Box>
+                  )}
 
                 {results.requirement_matches && results.requirement_matches.length > 0 && (
                   <>
-                    <Typography variant="h6" gutterBottom color="primary.main">
-                      Detaillierte Analyse der Anforderungen:
+                <Typography variant="subtitle1" gutterBottom sx={{ mt: 3 }}>
+                  Anforderungsabgleich:
                     </Typography>
                     <List>
-                      {results.requirement_matches.map((match, index) => (
-                        <ListItem key={index} sx={{ px: 0, mb: 2 }}>
+                  {results.requirement_matches
+                    .filter(match => !requirementGroups["Sprachkenntnisse"]?.requirements.includes(match.requirement))
+                    .map((match, index) => (
+                    <ListItem key={index} sx={{ flexDirection: 'column', alignItems: 'stretch', py: 1 }}>
                           <Paper 
                             elevation={1} 
                             sx={{ 
                               p: 2, 
-                              width: '100%',
-                              background: 'none',
-                              border: (theme) => `1px solid ${
+                          backgroundColor: (theme) => 
                                 theme.palette.mode === 'dark' 
-                                  ? 'rgba(255,255,255,0.1)' 
-                                  : 'rgba(0,0,0,0.1)'
-                              }`,
-                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              '&:hover': {
-                                boxShadow: (theme) => `0 8px 24px ${
-                                  theme.palette.mode === 'light'
-                                    ? 'rgba(30, 132, 73, 0.12)'
-                                    : 'rgba(39, 174, 96, 0.12)'
-                                }`,
-                              },
-                            }}
-                          >
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                              <Typography 
-                                variant="subtitle2" 
-                                sx={{ 
-                                  flex: 1,
-                                  color: 'text.primary',
-                                  fontWeight: 500,
+                              ? 'rgba(255, 255, 255, 0.05)'
+                              : 'rgba(0, 0, 0, 0.02)',
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Typography variant="subtitle2">
+                            {match.requirement}
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            {match.original_percentage && (
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  color: 'text.secondary',
+                                  fontSize: '0.875rem',
+                                  textDecoration: 'line-through'
                                 }}
                               >
-                                {match.requirement}
+                                {Math.round(match.original_percentage)}%
                               </Typography>
-                              <Chip
-                                label={`${match.match_percentage}%`}
-                                color={match.match_percentage > 70 ? 'success' : 
-                                      match.match_percentage > 40 ? 'warning' : 'error'}
-                                sx={{ 
-                                  ml: 2,
-                                  fontWeight: 'bold',
-                                  color: (theme) => theme.palette.mode === 'dark' ? '#ffffff' : '#000000',
-                                  backgroundColor: (theme) => {
-                                    const isLight = theme.palette.mode === 'light';
-                                    if (match.match_percentage > 70) {
-                                      return isLight ? alpha('#2e7d32', 0.15) : alpha('#2e7d32', 0.35);
-                                    } else if (match.match_percentage > 40) {
-                                      return isLight ? alpha('#ed6c02', 0.15) : alpha('#ed6c02', 0.35);
-                                    } else {
-                                      return isLight ? alpha('#d32f2f', 0.15) : alpha('#d32f2f', 0.35);
-                                    }
-                                  },
-                                  '& .MuiChip-label': {
-                                    color: (theme) => {
-                                      const isLight = theme.palette.mode === 'light';
-                                      if (match.match_percentage > 70) {
-                                        return isLight ? '#1b5e20' : '#81c784';
-                                      } else if (match.match_percentage > 40) {
-                                        return isLight ? '#e65100' : '#ffb74d';
-                                      } else {
-                                        return isLight ? '#c62828' : '#ef9a9a';
-                                      }
-                                    },
-                                  },
-                                }}
-                              />
-                            </Box>
+                            )}
                             <Typography 
-                              variant="body2" 
+                              variant="subtitle2" 
                               sx={{ 
-                                color: 'text.secondary',
-                                whiteSpace: 'pre-line',
-                                p: 1.5,
-                                borderRadius: 1,
-                                border: '1px solid',
-                                borderColor: 'divider',
+                                color: (theme) => getScoreColor(theme, match.match_percentage)
                               }}
                             >
-                              {match.explanation}
+                              {Math.round(match.match_percentage)}%
                             </Typography>
-                          </Paper>
-                        </ListItem>
-                      ))}
-                    </List>
+                          </Box>
+                        </Box>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            color: 'text.secondary',
+                        whiteSpace: 'pre-line'
+                          }}
+                        >
+                          {match.explanation}
+                        </Typography>
+                      </Paper>
+                    </ListItem>
+                  ))}
+                </List>
                   </>
                 )}
 
-                {results.cv_text && (
-                  <Box sx={{ mt: 4 }}>
-                    <Typography variant="subtitle1" gutterBottom color="text.secondary">
-                      Extrahierter Text (Ausschnitt):
+            {results.key_strengths && results.key_strengths.length > 0 && (
+              <Box sx={{ mt: 3 }}>
+                <Typography variant="subtitle1" gutterBottom>
+                  Stärken:
                     </Typography>
-                    <Paper 
-                      elevation={1} 
-                      sx={{ 
-                        p: 2,
-                        background: 'none',
-                        border: (theme) => `1px solid ${
-                          theme.palette.mode === 'dark' 
-                            ? 'rgba(255,255,255,0.1)' 
-                            : 'rgba(0,0,0,0.1)'
-                        }`,
-                      }}
-                    >
-                      <Typography 
-                        variant="body2" 
-                        color="text.secondary" 
-                        sx={{ 
-                          whiteSpace: 'pre-line',
-                          fontFamily: 'monospace',
-                        }}
-                      >
-                        {results.cv_text}
+                <List>
+                  {results.key_strengths.map((strength, index) => (
+                    <ListItem key={index}>
+                      <ListItemIcon>
+                        <CheckCircle color="success" />
+                      </ListItemIcon>
+                      <ListItemText primary={strength} />
+                    </ListItem>
+                  ))}
+                </List>
+              </Box>
+            )}
+
+            {results.improvement_areas && results.improvement_areas.length > 0 && (
+              <Box sx={{ mt: 3 }}>
+                <Typography variant="subtitle1" gutterBottom>
+                  Entwicklungspotenziale:
                       </Typography>
-                    </Paper>
+                <List>
+                  {results.improvement_areas.map((area, index) => (
+                    <ListItem key={index}>
+                      <ListItemIcon>
+                        <TrendingUp color="info" />
+                      </ListItemIcon>
+                      <ListItemText primary={area} />
+                    </ListItem>
+                  ))}
+                </List>
                   </Box>
-                )}
-              </>
             )}
           </Paper>
         )}
